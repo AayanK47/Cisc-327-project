@@ -28,5 +28,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Start the Flask application
+        run: |
+          python -m flask --app run run --port 5000 > "$RUNNER_TEMP/flask.log" 2>&1 &
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:5000/
+
       - name: Run tests with coverage
         run: python -m pytest -v --cov=app --cov-report=term-missing --cov-fail-under=90
