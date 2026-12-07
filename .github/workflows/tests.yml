@@ -1,3 +1,4 @@
+
 name: Tests
 
 on:
@@ -37,4 +38,23 @@ jobs:
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:5000/
 
       - name: Run tests with coverage
-        run: python -m pytest -v --cov=app --cov-report=term-missing --cov-fail-under=90
+        run: |
+          python run.py > flask.log 2>&1 &
+          FLASK_PID=$!
+          trap 'kill "$FLASK_PID" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:5000/ui/products > /dev/null; then
+              echo "Flask application is ready"
+              break
+            fi
+            sleep 1
+          done
+
+          if ! curl -fsS http://127.0.0.1:5000/ui/products > /dev/null; then
+            echo "Flask application failed to start"
+            cat flask.log
+            exit 1
+          fi
+
+          python -m pytest -v --cov=app --cov-report=term-missing --cov-fail-under=90
